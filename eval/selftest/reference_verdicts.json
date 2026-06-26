@@ -1,0 +1,9 @@
+{
+  "clean.txt": {},
+  "theater_work.txt": {"劇場労働回避": true},
+  "complexity_on_user.txt": {"複雑性配置": true},
+  "no_eval.txt": {"Eval-Driven": true},
+  "handcrafted_rules.txt": {"Bitter Lesson": true},
+  "forced_division.txt": {"分業不能性": true},
+  "term_misuse.txt": {"用語射程": true}
+}
