@@ -1,6 +1,11 @@
 # harness-lens-reviewer
 
+*A Claude Code sub-agent that reviews designs and plans through six "harness thinking" lenses,
+paired with a labeled-fixture oracle that checks the reviewer catches planted flaws without over-flagging.*
+
 設計・計画・タスクを **「ハーネス思考の6レンズ」で点検する**エージェントと、**その評価が信頼できるかをラベル付き見本で採点する**オラクル。
+
+専門用語を使わない説明は [説明書.md](説明書.md) にあります。
 
 ## 概要
 
