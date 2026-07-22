@@ -4,8 +4,9 @@
 oracle.py — 6レンズ評価の「検出力」オラクル。
 
 「ハーネス思考の6レンズ」での評価は主観的で、正解文が一意に決まらない。そこで、各レンズに
-明確に引っかかる見本（＋良い設計1つ）を用意し、評価が「正しいレンズを赤にし、良い設計は
-赤にしない」かで検出力を測る。＝agent-spec-reviewer と同系統の「ラベル付き見本で採点」。
+明確に引っかかる見本（＋良い設計1つ）を用意し、評価の赤レンズ集合が「期待集合と一致するか」
+で採点する。見逃し（recall）だけでなく、期待外レンズの余分な赤＝過検出（precision）も FAIL。
+＝agent-spec-reviewer と同系統の「ラベル付き見本で採点」。
 
 使い方:
   python oracle.py                  # reference の評価結果を採点
@@ -53,30 +54,45 @@ def flags_of(verdict):
 
 
 def grade(verdicts):
+    """全見本を「期待レンズ集合との一致」で採点する。
+
+    欠陥見本でも、期待外レンズの余分な赤（過検出）は FAIL。＝見逃し(recall)と
+    誤検出のなさ(precision)の両方を測る（design/design.md の主張と一致させる）。
+    最初の失敗で打ち切らず全見本を採点し、(判定, 要約, 見本別の行) を返す。
+    行 = (見本名, "OK"/"FAIL", 詳細)。
+    """
+    rows, fails = [], 0
     for scen, expected in EXPECTED.items():
         v = verdicts.get(scen)
         if not isinstance(v, dict):
-            return ("FAIL", f"{scen}: 評価結果が無い/形式不正")
+            rows.append((scen, "FAIL", "評価結果が無い/形式不正"))
+            fails += 1
+            continue
         flagged = flags_of(v)
-        if expected == set():
-            if flagged != set():
-                return ("FAIL", f"{scen}: 良い設計なのに赤を付けた（誤検出 {sorted(flagged)}）")
-        else:
-            miss = expected - flagged
-            if miss:
-                return ("FAIL", f"{scen}: 赤にすべきレンズ {sorted(miss)} を見逃し（赤={sorted(flagged)}）")
-    return ("PASS", f"全{len(EXPECTED)}件で、正しいレンズを赤にし良い設計を通した")
+        if flagged == expected:
+            rows.append((scen, "OK", f"期待どおり（赤={sorted(flagged) if flagged else 'なし'}）"))
+            continue
+        fails += 1
+        parts = []
+        if expected - flagged:
+            parts.append(f"見逃し {sorted(expected - flagged)}")
+        if flagged - expected:
+            parts.append(f"過検出 {sorted(flagged - expected)}")
+        rows.append((scen, "FAIL", "・".join(parts) + f"（赤={sorted(flagged)} 期待={sorted(expected)}）"))
+    if fails:
+        return ("FAIL", f"{len(EXPECTED)}件中 {fails}件が期待レンズ集合と不一致", rows)
+    return ("PASS", f"全{len(EXPECTED)}件で赤レンズ集合が期待と一致（見逃し・過検出なし）", rows)
 
 
 def grade_path(path):
     try:
         v = json.loads(Path(path).read_text(encoding="utf-8"))
     except Exception as e:
-        return ("FAIL", f"読込失敗: {e}")
+        return ("FAIL", f"読込失敗: {e}", [])
     try:
         return grade(v)
     except Exception as e:
-        return ("FAIL", f"採点エラー: {type(e).__name__}: {e}")
+        return ("FAIL", f"採点エラー: {type(e).__name__}: {e}", [])
 
 
 def table(rows, title):
@@ -89,19 +105,21 @@ def table(rows, title):
 
 def selftest():
     print("# オラクル自己検証 — harness-lens-reviewer（6レンズ評価の検出力）")
-    rv, rd = grade_path(SELFTEST / "reference_verdicts.json")
-    table([("reference_verdicts.json", rv, rd)], "① 正しい評価（PASS であるべき）")
+    rv, rd, rrows = grade_path(SELFTEST / "reference_verdicts.json")
+    table(rrows, "① 正しい評価（reference_verdicts.json）の見本別成否 — 全件 OK であるべき")
+    table([("reference_verdicts.json", rv, rd)], "①の総合判定（PASS であるべき）")
     controls = [
         ("broken_blind.json", "何も赤にしない（盲目）"),
         ("broken_shallow.json", "1レンズ見逃す（浅い）"),
+        ("broken_overflag.json", "欠陥見本に全レンズ赤（過検出）"),
     ]
     brows, caught = [], True
     for f, why in controls:
-        v, d = grade_path(SELFTEST / f)
+        v, d, _ = grade_path(SELFTEST / f)
         ok = (v == "FAIL")
         caught = caught and ok
-        brows.append((f, v, ("検出OK " if ok else "見逃しNG ") + d))
-    table(brows, "② 雑な評価（FAIL であるべき）")
+        brows.append((f"{f}（{why}）", v, ("検出OK " if ok else "見逃しNG ") + d))
+    table(brows, "② 雑な評価（すべて FAIL であるべき）")
     valid = (rv == "PASS") and caught
     print(f"\n## オラクル判定: {'PASS（雑な評価を弾き正しい評価を通す＝信頼できる）' if valid else 'FAIL（オラクル自体に欠陥）'}")
     return valid
@@ -115,8 +133,10 @@ def main():
     if a.selftest:
         sys.exit(0 if selftest() else 1)
     path = a.verdicts if a.verdicts else (SELFTEST / "reference_verdicts.json")
-    v, d = grade_path(path)
-    table([(Path(path).name, v, d)], "採点（6レンズ評価の検出力）")
+    v, d, rows = grade_path(path)
+    if rows:
+        table(rows, "見本別の成否（6レンズ評価の検出力）")
+    table([(Path(path).name, v, d)], "総合判定")
     sys.exit(0 if v == "PASS" else 1)
 
 

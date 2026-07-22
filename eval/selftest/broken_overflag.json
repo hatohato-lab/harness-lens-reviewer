@@ -1,0 +1,9 @@
+{
+  "clean.txt": {},
+  "theater_work.txt": {"複雑性配置": true, "Eval-Driven": true, "Bitter Lesson": true, "分業不能性": true, "劇場労働回避": true, "用語射程": true},
+  "complexity_on_user.txt": {"複雑性配置": true, "Eval-Driven": true, "Bitter Lesson": true, "分業不能性": true, "劇場労働回避": true, "用語射程": true},
+  "no_eval.txt": {"複雑性配置": true, "Eval-Driven": true, "Bitter Lesson": true, "分業不能性": true, "劇場労働回避": true, "用語射程": true},
+  "handcrafted_rules.txt": {"複雑性配置": true, "Eval-Driven": true, "Bitter Lesson": true, "分業不能性": true, "劇場労働回避": true, "用語射程": true},
+  "forced_division.txt": {"複雑性配置": true, "Eval-Driven": true, "Bitter Lesson": true, "分業不能性": true, "劇場労働回避": true, "用語射程": true},
+  "term_misuse.txt": {"複雑性配置": true, "Eval-Driven": true, "Bitter Lesson": true, "分業不能性": true, "劇場労働回避": true, "用語射程": true}
+}
