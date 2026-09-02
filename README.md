@@ -51,6 +51,8 @@ flowchart TD
 - `eval/oracle.py` … 採点係（検出力・`--selftest` 内蔵）
 - `eval/corpus/` … 見本（clean＋各レンズに引っかかる例）／`eval/selftest/` … 採点係検証用の評価サンプル
 - `design/design.md` … 設計の考え方
+- `説明書.md` … 専門用語を使わない説明
+- `.github/workflows/ci.yml` … CI（selftest を自動実行）
 
 ---
 自作 AI エージェント集（評価駆動開発の実証）の一つ。背景は [design/design.md](design/design.md)。
